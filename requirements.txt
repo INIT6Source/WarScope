@@ -1,0 +1,2 @@
+# WarScope v0.7.8
+keyring>=25.7.0,<26
