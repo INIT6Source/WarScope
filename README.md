@@ -4,26 +4,26 @@
 
 An [Allow Some Deny All](https://allowsomedenyall.com) project by INIT_6.
 
-WarScope is a proposed WiGLE-powered analytics and visualization dashboard designed to turn wireless discovery uploads into meaningful, shareable reports across devices and wardriving sessions.
+WarScope is a WiGLE-powered analytics and visualization dashboard designed to turn wireless discovery uploads into meaningful, shareable reports across devices and wardriving sessions.
 
 ## Project status
 
-**Planning / pre-alpha.** The features and architecture below are planned, not implemented. Installation instructions will be added when a working release is available.
+**Active development / pre-release — v0.7.8 development milestone.** A working dashboard is being developed and tested privately. This public repository is the project overview; a public downloadable release has not been confirmed.
 
-## Goals
+## Features in development
 
-- Retrieve authenticated WiGLE upload history.
-- Map upload filenames to user-defined devices.
+- Retrieve authenticated WiGLE upload history with automatic pagination, configurable starting offsets and upload counts, and full-history retrieval.
+- Consolidate reported device aliases and upload filenames into user-defined physical devices.
 - Filter uploads by date range and device.
 - Aggregate new Wi-Fi, Bluetooth and cellular discoveries where supported by the API.
 - Compare device contributions and daily discovery totals.
 - Generate shareable ASDA-style infographics.
 - Export reports as PNG, PDF and CSV.
-- Support optional route visualization using separately supplied GPS tracks or manually entered waypoints.
+- Compare sessions, record hardware profiles and export device mapping settings.
 
 ## Dashboard concept
 
-The interface will use a dark grid background, mint-green accents, amber daily discovery bars and monospaced statistics.
+The dashboard design uses a dark grid background, mint-green accents, amber daily discovery bars and monospaced statistics.
 
 An example wardriving report from December 4–6, 2026:
 
@@ -53,33 +53,38 @@ An example wardriving report from December 4–6, 2026:
 
 Example route: Bloomington, IN → Lafayette, IN → Chicago, IL → Lafayette, IN → Bloomington, IN.
 
-These are historical example values, not live application output. Upload dates are not necessarily capture dates. Device contributions reflect attributed new discoveries, not controlled measurements of radio sensitivity. The meaning and availability of individual API counters, including Bluetooth and GPS, must be validated before implementation.
+These are historical example values, not live application output. Upload dates are not necessarily capture dates. Device contributions reflect attributed new discoveries, not controlled measurements of radio sensitivity. The meaning and availability of individual API counters, including Bluetooth and GPS, remain subject to live API validation.
 
-## Proposed architecture
+## Architecture and privacy
 
 | Component | Technology |
 | --- | --- |
-| Backend | Python / FastAPI |
+| Backend | Python local HTTP server |
 | Frontend | HTML, CSS, JavaScript |
 | Data source | WiGLE REST API v2 |
-| Analytics | Pandas |
-| Charts | Chart.js |
-| Mapping | Leaflet / OpenStreetMap |
-| Local storage | SQLite |
-| Deployment | Docker |
+| Credential storage | Python Keyring / OS credential store |
+| Settings | Browser-local device mappings and hardware profiles |
+| Infographic export | Browser-rendered PNG |
 
-WiGLE credentials will remain server-side, supplied through environment variables or local configuration excluded from version control. The application should respect API rate limits, handle pagination, avoid double-counting uploads and expose timezone and date semantics clearly. Route data will not be inferred from upload counts.
+WarScope runs on localhost and uses HTTPS for WiGLE requests. Persistent credentials use the operating system credential store; one-time credentials are also supported. No persistent transaction database is required. Windows, macOS and Linux launch support is part of the development build.
 
-## Development roadmap
+## Development milestones
 
-- [ ] Validate WiGLE API endpoints, authentication and available upload statistics.
-- [ ] Implement upload retrieval, pagination and caching.
-- [ ] Implement persistent device mappings.
-- [ ] Add date range and device filters.
-- [ ] Build analytics and dashboard views.
-- [ ] Add infographic generation and report exports.
-- [ ] Add optional GPS route visualization.
-- [ ] Add tests, Docker packaging and installation documentation.
+- **v0.7.6:** Filtered dashboard PNG infographic export.
+- **v0.7.7:** Cross-platform credential storage using Python Keyring and a dependency manifest.
+- **v0.7.8:** Automatic upload-history pagination, configurable offsets and counts, transaction deduplication and repeated-page protection.
+
+## Roadmap
+
+- [x] Authenticated upload retrieval and dashboard analytics.
+- [x] Device consolidation and date/device filters.
+- [x] Session comparisons, hardware profiles and report exports.
+- [x] Cross-platform credential storage and paginated retrieval in development builds.
+- [ ] Validate live WiGLE pagination and reconcile discovery counters.
+- [ ] Test native credential backends and browser compatibility.
+- [ ] Prepare public release and installation documentation.
+
+GPS route visualization is not part of the current feature scope. Missing API counters are treated as unavailable rather than zero. Full-history retrieval may encounter WiGLE rate limits.
 
 ## Related projects
 
