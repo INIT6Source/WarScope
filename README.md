@@ -1,105 +1,118 @@
-# WarScope
+# WarScope v0.7.8
 
 **Wardriving analytics. Wireless discovery. One dashboard.**
 
-An [Allow Some Deny All](https://allowsomedenyall.com) project by INIT_6.
+A locally hosted wardriving analytics dashboard by Allow Some Deny All / INIT_6. Analyze WiGLE upload history, consolidate device identities and compare collection sessions.
 
-WarScope is a WiGLE-powered analytics and visualization dashboard designed to turn wireless discovery uploads into meaningful, shareable reports across devices and wardriving sessions.
+## Release status
 
-## Project status
+The v0.7.8 documentation describes the intended release. The public source upload must be completed and verified before these installation instructions can be used. Native keyring and live pagination testing remain outstanding.
 
-**Active development / pre-release — v0.7.8 development milestone.** A working dashboard is being developed and tested privately. This public repository is the project overview; a public downloadable release has not been confirmed.
+## Requirements and installation
 
-## Features in development
+- Python 3 on Windows, macOS or Linux.
+- Python Keyring (`python -m pip install -r requirements.txt`).
+- An available OS credential backend for persistent credential storage.
+- A modern web browser.
+- WiGLE API credentials and internet access for synchronization.
 
-- Retrieve authenticated WiGLE upload history with automatic pagination, configurable starting offsets and upload counts, and full-history retrieval.
-- Consolidate reported device aliases and upload filenames into user-defined physical devices.
-- Filter uploads by date range and device.
-- Aggregate new Wi-Fi, Bluetooth and cellular discoveries where supported by the API.
-- Compare device contributions and daily discovery totals.
-- Generate shareable ASDA-style infographics.
-- Export reports as PNG, PDF and CSV.
-- Compare sessions, record hardware profiles and export device mapping settings.
+Download or clone this repository, or extract the v0.7.8 distribution. Keep the project files together.
 
-## Dashboard concept
+## 1. Start WarScope
 
-The dashboard design uses a dark grid background, mint-green accents, amber daily discovery bars and monospaced statistics.
+1. Close any previous WarScope server windows.
+2. Run START.bat on Windows or `bash start.sh` on macOS/Linux.
+3. Use the browser tab opened automatically by the server.
+4. Verify that the dashboard heading displays **v0.7.8**.
 
-An example wardriving report from December 4–6, 2026:
+Keep the server window open while using the dashboard. The server binds to 127.0.0.1:8765. If the browser does not open, copy the full dashboard URL printed in the server window.
 
-| Metric | Example |
-| --- | ---: |
-| New Wi-Fi networks | 11,268 |
-| New Bluetooth + GPS (original report label) | 3,720 |
-| New cellular networks | 137 |
-| Successful uploads | 39 |
+## 2. Connect to WiGLE
 
-### Device breakdown
+1. Obtain your API Name and API Token from your WiGLE account.
+2. Enter both in the dashboard and click **Save credentials** if you want to reuse them.
+3. Click **Sync WiGLE dashboard** or **Connect & load dashboard**.
+4. If credentials are already saved, leave both fields blank when syncing.
 
-| Device | New Wi-Fi | Share |
-| --- | ---: | ---: |
-| Pixel 4a 5G | 4,407 | 39.1% |
-| Raspberry Pi / Kismet | 3,314 | 29.4% |
-| Pixel 10 Pro XL | 2,691 | 23.9% |
-| Pixel 7a | 856 | 7.6% |
+Set the starting upload offset (0 = newest) and upload count (default 500; 0 = all available uploads). WarScope automatically retrieves successive WiGLE API pages, deduplicates transactions and detects repeated pages. Full-history retrieval may encounter API rate limits. No manual JSON import is necessary. **Forget credentials** removes saved credentials. **Load demo** and normalized CSV/JSON import are also available.
 
-### Daily discoveries
+## 3. Consolidate devices
 
-| Local upload date (EST) | New Wi-Fi |
-| --- | ---: |
-| December 4 | 4,584 |
-| December 5 | 3,940 |
-| December 6 | 2,744 |
+After syncing, click **Manage / consolidate devices** in the toolbar.
 
-Example route: Bloomington, IN → Lafayette, IN → Chicago, IL → Lafayette, IN → Bloomington, IN.
+1. Select one or more reported device names.
+2. Choose an **Existing destination** or enter a **New device name (optional)**. A new name overrides the destination selection.
+3. Click **Consolidate / rename selected devices**.
+4. To undo mappings, select the relevant reported names and click **Restore selected original names**.
 
-These are historical example values, not live application output. Upload dates are not necessarily capture dates. Device contributions reflect attributed new discoveries, not controlled measurements of radio sensitivity. The meaning and availability of individual API counters, including Bluetooth and GPS, remain subject to live API validation.
+For example, map Kismet Kismet to Raspberry Pi 4B. Multiple reported aliases can be grouped under one physical device when their identity is confirmed. Future uploads with the same reported name inherit the mapping. Existing filename mappings remain fallback mappings. Original transactions and IDs are unchanged.
 
-## Architecture and privacy
+Mappings are stored in the browser profile on the localhost origin. Identical reported names cannot distinguish separate physical devices.
 
-| Component | Technology |
-| --- | --- |
-| Backend | Python local HTTP server |
-| Frontend | HTML, CSS, JavaScript |
-| Data source | WiGLE REST API v2 |
-| Credential storage | Python Keyring / OS credential store |
-| Settings | Browser-local device mappings and hardware profiles |
-| Infographic export | Browser-rendered PNG |
+## 4. Analyze a session
 
-WarScope runs on localhost and uses HTTPS for WiGLE requests. Persistent credentials use the operating system credential store; one-time credentials are also supported. No persistent transaction database is required. Windows, macOS and Linux launch support is part of the development build.
+Set the **Start date**, **End date** and **Device** filters. Results refresh automatically without another WiGLE request. Review Device Breakdown and Daily Discoveries, including matching record counts and discovery contributions.
 
-## Development milestones
+Date coverage is limited to the loaded transactions. Missing Bluetooth or cellular counters are unavailable, not zero. Upload order and overlap can affect contributions; these are not independent measurements of hardware performance.
 
-- **v0.7.6:** Filtered dashboard PNG infographic export.
-- **v0.7.7:** Cross-platform credential storage using Python Keyring and a dependency manifest.
-- **v0.7.8:** Automatic upload-history pagination, configurable offsets and counts, transaction deduplication and repeated-page protection.
+## 5. Compare sessions
 
-## Roadmap
+In **Session Comparison**, enter the two date ranges to compare. Optionally supply miles and hours for each session to calculate normalized metrics. Both ranges use the main device filter. Overlapping ranges are flagged. Empty ranges and missing counts are unavailable.
 
-- [x] Authenticated upload retrieval and dashboard analytics.
-- [x] Device consolidation and date/device filters.
-- [x] Session comparisons, hardware profiles and report exports.
-- [x] Cross-platform credential storage and paginated retrieval in development builds.
-- [ ] Validate live WiGLE pagination and reconcile discovery counters.
-- [ ] Test native credential backends and browser compatibility.
-- [ ] Prepare public release and installation documentation.
+## 6. Record hardware and session notes
 
-GPS route visualization is not part of the current feature scope. Missing API counters are treated as unavailable rather than zero. Full-history retrieval may encounter WiGLE rate limits.
+Under **Hardware Profiles**, select a device and record platform, software, radios/chipset, antennas/bands and configuration notes. Click **Save profile**. Profiles describe current configurations rather than historical snapshots.
 
-## Related projects
+Under **Session Notes**, enter a report title and notes.
 
-- [WarBronco](https://github.com/INIT6Source/WarBronco) — vehicle-based wardriving platform.
-- [Allow Some Deny All](https://allowsomedenyall.com) — research, education and project updates.
-- [WiGLE API documentation](https://api.wigle.net/swagger) — upstream API reference.
+## 7. Export an infographic (PNG)
 
-## Support
+1. Sync WiGLE or import data (or load demo data).
+2. Set the desired start date, end date and device filter.
+3. Click **Export infographic (PNG)** in the main toolbar.
+4. Save the resulting PNG using your browser's download workflow.
 
-Support independent development through [Ko-fi](https://ko-fi.com/allowsomedenyall).
+The infographic is rendered locally at 1,200 pixels wide with height adjusted to the content. It includes filtered discovery totals, mapped device contributions and daily discoveries. Demo exports are labeled. Credentials, raw uploads, session notes and comparison data are excluded. No external image service or additional Python dependencies are required. Browser image rendering still requires runtime verification.
 
-## License
+## 8. Export and back up
 
-See the repository license if present. Licensing is otherwise pending.
+- **Export CSV**: dashboard data using mapped device names.
+- **Export comparison CSV**: session comparison.
+- **Export report (text)**: text report.
+- **Print / PDF**: browser print dialog.
+- **Export settings**: device mappings and hardware profiles only.
+- **Restore settings**: replaces mappings and profiles from a backup.
+- **Export raw JSON (optional)**: WiGLE response for troubleshooting; may contain private account data.
 
-WarScope is an independent project and is not affiliated with or endorsed by WiGLE.
+Back up settings before switching browser profiles or clearing site data. Credentials and transactions are not included in settings exports.
+
+## Troubleshooting stale interfaces
+
+Starting with v0.7.5, WarScope generates a unique versioned dashboard URL on each launch, includes a build fingerprint, disables HTTP caching and checks the server version. It opens the browser only after successfully binding the server port.
+
+Always launch via START.bat or start.sh rather than an old bookmark or by opening index.html directly. If an older interface appears, close old server windows, restart and use the newly printed URL. Try a hard refresh or another browser profile if necessary. Back up settings first where possible.
+
+## Security and limitations
+
+Saved credentials use Python Keyring and the operating system credential store. Both API name and token are stored under service `WarScope.WiGLE`, account `credentials`. Existing DPAPI credentials must be re-entered; remove the legacy credential file manually after migration. Linux may require a configured and unlocked keyring. One-time credentials remain supported. WiGLE requests use HTTPS Basic authentication. The local server validates Host and POST Origin, disables automatic proxy discovery and supplies security headers. Inline scripts and styles are permitted by its CSP. Never commit credentials, settings containing private information, or raw account data.
+
+WiGLE remains the source of truth; no persistent transaction database is maintained. Field mapping uses discovered, btDiscovered, genDiscovered, transid, firstTime (lastupdt fallback), and brand/model (filename fallback). Date semantics, cellular interpretation and status values remain provisional; records are not filtered by status.
+
+The current interface still includes a legacy round-trip route/waypoints section; it is not GPS-derived routing and is slated for removal. Live discovery count reconciliation, native keyring and live pagination testing and comprehensive cross-browser testing remain outstanding.
+
+## Revision history
+
+- v0.7.8: automatic WiGLE pagination, configurable offsets and upload counts, full-history retrieval and deduplication.
+- v0.7.7: cross-platform Keyring credential storage, dependency manifest and macOS/Linux launcher.
+
+- v0.7.6: local PNG infographic export for the filtered dashboard.
+- v0.7.5: cache-resistant startup, build fingerprint and server/interface version checks.
+- v0.7.4: visible version and startup improvements.
+- v0.7.3: reported device aliases rather than individual upload filenames.
+- v0.7.2: automatic filter refresh, device management and analytics improvements.
+
+WarScope is an independent Allow Some Deny All project and is not affiliated with WiGLE.
+
+Support development: https://ko-fi.com/allowsomedenyall
 
 **LIVE FAST. ALWAYS BE WARDRIVING.**
