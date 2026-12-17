@@ -6,7 +6,22 @@ A locally hosted wardriving analytics dashboard by Allow Some Deny All / INIT_6.
 
 ## Release status
 
-The v0.7.8 documentation describes the intended release. The public source upload must be completed and verified before these installation instructions can be used. Native keyring and live pagination testing remain outstanding.
+v0.7.8 is the current public release. Native keyring and live pagination testing remain outstanding.
+
+## What's new in v0.7.9 (development preview)
+
+The [development repository](https://github.com/INIT6Source/WarScope-Development) includes new multi-device comparison functionality addressing [issue #1](https://github.com/INIT6Source/WarScope/issues/1).
+
+- Distinguish individual WiFi Shuriken units using firmware suffixes and JHewitt rev3 units using upload filenames.
+- Switch between consolidated aliases, reported models and individual physical units identified from upload metadata.
+- Compare two independently selected devices or models using separate A/B filters and date ranges.
+- Compare devices over identical dates to evaluate their discovery contributions during the same session.
+- Import WiGLE JSON offline for analysis without a live API request.
+- Use synthetic examples and regression tests included in the development repository.
+
+Device identification depends on available upload metadata. Generic or ambiguous filenames may prevent reliable separation of physical units. Discovery contributions are not independent measurements of radio performance, and cross-browser testing remains outstanding.
+
+These features are currently in development; the installation and usage instructions below apply to the public v0.7.8 release. See the [development README](https://github.com/INIT6Source/WarScope-Development/blob/main/README.md) for the latest instructions.
 
 ## Requirements and installation
 
@@ -101,6 +116,8 @@ WiGLE remains the source of truth; no persistent transaction database is maintai
 The current interface still includes a legacy round-trip route/waypoints section; it is not GPS-derived routing and is slated for removal. Live discovery count reconciliation, native keyring and live pagination testing and comprehensive cross-browser testing remain outstanding.
 
 ## Revision history
+
+- v0.7.9 (development preview): individual device identification, model grouping, independent A/B device filters and offline WiGLE JSON import.
 
 - v0.7.8: automatic WiGLE pagination, configurable offsets and upload counts, full-history retrieval and deduplication.
 - v0.7.7: cross-platform Keyring credential storage, dependency manifest and macOS/Linux launcher.
