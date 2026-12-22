@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+.env
+.env.*
+credentials.json
+wigle-upload-history*.json
+warscope*.csv
+*.db
+*.sqlite*
+data/
+.venv/

@@ -1,17 +1,55 @@
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 import urllib.parse
-import base64, json, urllib.request, urllib.error, threading, secrets, hashlib
+import base64, json, urllib.request, urllib.error, threading, secrets, hashlib, os, sys
 
+if sys.version_info < (3, 9):
+    raise SystemExit('WarScope needs Python 3.9 or newer (this is Python %d.%d).' % sys.version_info[:2])
+
+# Keyring and its pure-Python dependencies are bundled in vendor/ (see vendor/README.md),
+# so nothing has to be installed. vendor/ goes first so the bundled copy is used even if
+# this Python has another keyring installed. If it still can't load, WarScope runs with
+# one-time credentials only.
+sys.path.insert(0, str(Path(__file__).resolve().with_name('vendor')))
+if sys.platform == 'win32':
+    # The bundled pywin32-ctypes switches to its cffi backend whenever this Python has cffi
+    # installed. If that cffi is unusable (e.g. free-threaded Python sharing site-packages),
+    # keyring falls back to the system's pywin32, which can crash the whole process. Hide
+    # cffi while the bundled copy loads, so it always uses its own ctypes backend.
+    sys.modules['cffi'] = None
+    try:
+        import win32ctypes.pywin32.win32cred
+    except Exception:
+        pass
+    finally:
+        sys.modules.pop('cffi', None)
 try:
     import keyring
-except ImportError:
+except Exception:
     keyring = None
 
 SERVICE = 'WarScope.WiGLE'
 ACCOUNT = 'credentials' 
 LOCK = threading.RLock()
-ORIGINS = ('http://127.0.0.1:8765', 'http://localhost:8765')
+# Port: WARSCOPE_PORT if set, else 8765. Windows often reserves 8765 for WinNAT
+# (Hyper-V/WSL/Docker: see `netsh interface ipv4 show excludedportrange protocol=tcp`),
+# so __main__ falls back to a fixed 18765. Fixed rather than random, because device
+# mappings live in localStorage, which is per origin (host + port).
+try:
+    PORT = int(os.environ.get('WARSCOPE_PORT', '8765'))
+    if not 1 <= PORT <= 65535: raise ValueError()
+except ValueError:
+    raise SystemExit(f"WARSCOPE_PORT must be a port number from 1 to 65535, not {os.environ.get('WARSCOPE_PORT')!r}.") from None
+FALLBACK_PORT = 18765
+HOSTS = ORIGINS = ()
+
+def use_port(port):
+    global PORT, HOSTS, ORIGINS
+    PORT = port
+    HOSTS = (f'127.0.0.1:{port}', f'localhost:{port}')
+    ORIGINS = tuple('http://' + h for h in HOSTS)
+
+use_port(PORT)
 ENDPOINT = 'https://api.wigle.net/api/v2/file/transactions'
 
 class ApiError(Exception):
@@ -20,7 +58,7 @@ class ApiError(Exception):
 
 def keyring_call(method, *args):
     if keyring is None:
-        raise ApiError('Install keyring using python -m pip install -r requirements.txt. One-time credentials remain available.', 503)
+        raise ApiError('The bundled keyring in the vendor folder could not be loaded; keep the WarScope files together. One-time credentials remain available.', 503)
     try:
         return getattr(keyring, method)(SERVICE, ACCOUNT, *args)
     except Exception:
@@ -61,11 +99,28 @@ def forget_credentials():
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, *args, **kwargs): return None
 
+def tls_context():
+    # Python from python.org on macOS has no root certificates until its "Install
+    # Certificates" step is run, so every HTTPS request to WiGLE fails verification. Only when
+    # the default context holds no certificates at all, add the bundled certifi list
+    # (vendor/). Windows (which loads its own certificate store) is unaffected.
+    import ssl
+    ctx = ssl.create_default_context()
+    if not ctx.get_ca_certs():
+        try:
+            import certifi
+            ctx.load_verify_locations(certifi.where())
+        except Exception:
+            pass
+    return ctx
+
+TLS = tls_context()
+
 def retrieve(name, token, offset=0, count=100):
     auth = base64.b64encode(f'{name}:{token}'.encode('utf-8')).decode('ascii')
     req = urllib.request.Request(ENDPOINT + "?" + urllib.parse.urlencode({"pagestart": offset, "pageend": count}), headers={'Authorization':'Basic '+auth,'Accept':'application/json'}, method='GET')
     try:
-        with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect()).open(req, timeout=30) as response:
+        with urllib.request.build_opener(urllib.request.ProxyHandler({}), NoRedirect(), urllib.request.HTTPSHandler(context=TLS)).open(req, timeout=30) as response:
             result = json.load(response)
         if isinstance(result, dict) and result.get('success') is False:
             raise ApiError('WiGLE reported an unsuccessful request. Check credentials and account access.', 502)
@@ -105,14 +160,16 @@ def retrieve_history(name, token, offset=0, limit=500):
         if len(page) < count: break
     return {'results': records[:limit] if limit else records, 'pages': pages, 'nextOffset': offset}
 
-BUILD = hashlib.sha256(Path(__file__).with_name("index.html").read_bytes()).hexdigest()[:16]
+DASHBOARD_HTML = Path(__file__).with_name("index.html").read_bytes()
+DEVICE_SCRIPT = Path(__file__).with_name("devices.js").read_bytes()
+BUILD = hashlib.sha256(DASHBOARD_HTML + DEVICE_SCRIPT).hexdigest()[:16]
 LAUNCH = secrets.token_hex(8)
-DASHBOARD = f"/dashboard-0.7.8-{BUILD}-{LAUNCH}.html"
+DASHBOARD = f"/dashboard-0.7.10-{BUILD}-{LAUNCH}.html"
 
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self,*args,**kwargs): super().__init__(*args,directory=str(Path(__file__).parent),**kwargs)
     def end_headers(self):
-        self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
+        self.send_header('Content-Security-Policy', "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'")
         self.send_header('X-Content-Type-Options','nosniff')
         self.send_header('Referrer-Policy','no-referrer')
         self.send_header("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
@@ -120,23 +177,33 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Expires", "0")
         super().end_headers()
     def do_GET(self):
-        if self.headers.get('Host') not in ('127.0.0.1:8765','localhost:8765'): self.send_error(403); return
+        if self.headers.get('Host') not in HOSTS: self.send_error(403); return
         if self.path == '/api/credentials':
             try:
                 with LOCK: saved = saved_record() is not None
                 self.reply(200, {'saved': saved})
             except ApiError as e: self.reply(e.status, {'error': str(e)})
             return
-        if self.path == '/api/version': self.reply(200, {'version':'0.7.8','build':BUILD}); return
+        if self.path == '/api/version': self.reply(200, {'version':'0.7.10','build':BUILD}); return
         if self.path in ('/','/index.html'):
             self.send_response(302); self.send_header('Location', DASHBOARD); self.send_header('Content-Length','0'); self.end_headers(); return
-        if self.path != DASHBOARD: self.send_error(404); return
-        body = Path(__file__).with_name('index.html').read_bytes()
-        self.send_response(200); self.send_header('Content-Type','text/html; charset=utf-8'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)
+        if self.path == DASHBOARD:
+            body, content_type = DASHBOARD_HTML, 'text/html'
+            if PORT != 8765: body = body.replace(b':8765', f':{PORT}'.encode())
+        elif self.path == '/devices.js':
+            body, content_type = DEVICE_SCRIPT, 'text/javascript'
+        else:
+            self.send_error(404)
+            return
+        self.send_response(200)
+        self.send_header('Content-Type', content_type + '; charset=utf-8')
+        self.send_header('Content-Length', str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
     def do_POST(self):
         if self.path not in ('/api/uploads','/api/test','/api/credentials','/api/credentials/forget'): self.send_error(404); return
         try:
-            if self.headers.get('Origin') not in ORIGINS or self.headers.get('Host') not in ('127.0.0.1:8765','localhost:8765'): raise ApiError('Open the dashboard at http://127.0.0.1:8765.',403)
+            if self.headers.get('Origin') not in ORIGINS or self.headers.get('Host') not in HOSTS: raise ApiError(f'Open the dashboard at http://127.0.0.1:{PORT}.',403)
             length=int(self.headers.get('Content-Length','0'))
             if not 0 < length <= 8192: raise ApiError('Invalid request size')
             data=json.loads(self.rfile.read(length))
@@ -161,12 +228,24 @@ class Handler(SimpleHTTPRequestHandler):
     def reply(self,status,data):
         body=json.dumps(data).encode(); self.send_response(status); self.send_header('Content-Type','application/json'); self.send_header('Cache-Control','no-store'); self.send_header('Content-Length',str(len(body))); self.end_headers(); self.wfile.write(body)
 
+class Server(ThreadingHTTPServer):
+    # On Windows, SO_REUSEADDR lets a second process bind a port that is already in use, so
+    # a second WarScope would share the first one's port instead of falling back. Elsewhere
+    # it only allows a quick restart, and a busy port is still refused.
+    allow_reuse_address = sys.platform != 'win32'
+
 if __name__ == '__main__':
-    try:
-        server = ThreadingHTTPServer(('127.0.0.1',8765),Handler)
-    except OSError as exc:
-        raise SystemExit(f'Cannot start WarScope v0.7.8: {exc}. Close the old WarScope server and retry.')
-    print(f'WarScope v0.7.8: http://127.0.0.1:8765{DASHBOARD} | {Path(__file__).resolve().parent}',flush=True)
+    server = None
+    for port in dict.fromkeys([PORT] + ([] if 'WARSCOPE_PORT' in os.environ else [FALLBACK_PORT])):
+        try:
+            server = Server(('127.0.0.1', port), Handler)
+            use_port(port)
+            break
+        except OSError as exc:
+            print(f'Port {port} unavailable ({exc}).', flush=True)
+    if server is None:
+        raise SystemExit('Cannot start WarScope v0.7.10: no usable port. Close the old WarScope server, or set WARSCOPE_PORT to a free port, and retry.')
+    print(f'WarScope v0.7.10: http://127.0.0.1:{PORT}{DASHBOARD} | {Path(__file__).resolve().parent}',flush=True)
     import webbrowser
-    threading.Timer(0.5, lambda: webbrowser.open('http://127.0.0.1:8765'+DASHBOARD)).start()
+    threading.Timer(0.5, lambda: webbrowser.open(f'http://127.0.0.1:{PORT}'+DASHBOARD)).start()
     server.serve_forever()

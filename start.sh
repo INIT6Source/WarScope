@@ -1,16 +1,15 @@
 #!/bin/bash
+# Starts WarScope on macOS or Linux: bash start.sh
+# Needs only Python 3.9 or newer. Keyring is bundled in vendor/, so nothing is installed.
 
-set -e
-cd "$(dirname "$0")"
+cd "$(dirname "$0")" || exit 1
 
-# Create python virtual environment if it doesn't exist
-[ -f .venv/pyvenv.cfg ] || python3 -m venv .venv
+for py in python3 python; do
+    if command -v "$py" >/dev/null 2>&1 && "$py" -c 'import sys; sys.exit(sys.version_info < (3, 9))' 2>/dev/null; then
+        exec "$py" server.py
+    fi
+done
 
-# Activate virtual environment
-source .venv/bin/activate
-
-python -m pip install -r requirements.txt
-
-# Launch WarScope
-python server.py
-
+echo "WarScope needs Python 3.9 or newer."
+echo "Install it from https://www.python.org/downloads/ and run start.sh again."
+exit 1

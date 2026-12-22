@@ -1,46 +1,44 @@
-# WarScope v0.7.8
+# WarScope v0.7.10
 
-**Wardriving analytics. Wireless discovery. One dashboard.**
+A locally hosted wardriving analytics dashboard by Allow Some Deny All / INIT_6. Compare WiGLE uploads by physical device, reported model or a name you choose.
 
-A locally hosted wardriving analytics dashboard by Allow Some Deny All / INIT_6. Analyze WiGLE upload history, consolidate device identities and compare collection sessions.
+[Download WarScope for Windows, macOS or Linux](https://github.com/INIT6Source/WarScope/archive/refs/heads/main.zip)
 
-## Release status
+## What changed since v0.7.8
 
-v0.7.8 is the current public release. Native keyring and live pagination testing remain outstanding.
+- Compare individual devices or group uploads by model. Choose devices separately for each side of a session comparison.
+- Import saved WiGLE JSON offline. Try the [sample uploads](examples/device-comparison.json) to explore the comparison tools.
+- Preview matching uploads and save rules to group future imports automatically. Settings backups now include these rules.
 
-## What's new in v0.7.9 (development preview)
-
-The [development repository](https://github.com/INIT6Source/WarScope-Development) includes new multi-device comparison functionality addressing [issue #1](https://github.com/INIT6Source/WarScope/issues/1).
-
-- Distinguish individual WiFi Shuriken units using firmware suffixes and JHewitt rev3 units using upload filenames.
-- Switch between consolidated aliases, reported models and individual physical units identified from upload metadata.
-- Compare two independently selected devices or models using separate A/B filters and date ranges.
-- Compare devices over identical dates to evaluate their discovery contributions during the same session.
-- Import WiGLE JSON offline for analysis without a live API request.
-- Use synthetic examples and regression tests included in the development repository.
-
-Device identification depends on available upload metadata. Generic or ambiguous filenames may prevent reliable separation of physical units. Discovery contributions are not independent measurements of radio performance, and cross-browser testing remains outstanding.
-
-These features are currently in development; the installation and usage instructions below apply to the public v0.7.8 release. See the [development README](https://github.com/INIT6Source/WarScope-Development/blob/main/README.md) for the latest instructions.
+To upgrade, stop the old server and extract the full ZIP into a fresh folder. Keep `devices.js` and `vendor/` alongside `server.py`. Back up your settings before switching versions.
 
 ## Requirements and installation
 
-- Python 3 on Windows, macOS or Linux.
-- Python Keyring (`python -m pip install -r requirements.txt`).
-- An available OS credential backend for persistent credential storage.
+- Python 3.9 or newer on Windows, macOS or Linux ([python.org](https://www.python.org/downloads/); on Windows, tick **Add python.exe to PATH** or use the `py` launcher it installs).
 - A modern web browser.
 - WiGLE API credentials and internet access for synchronization.
 
-Download or clone this repository, or extract the v0.7.8 distribution. Keep the project files together.
+Nothing else is installed: there is no `pip install` step and no virtual environment. Python Keyring, its pure-Python dependencies and certifi (root certificates, used only when a Python has none of its own, as python.org's macOS Python doesn't until its "Install Certificates" step) are bundled in `vendor/` (see [vendor/README.md](vendor/README.md)), and everything else is in Python's standard library. Saved credentials go to the macOS Keychain or the Windows Credential Manager.
+
+Download or clone this repository, or extract the v0.7.10 distribution. Keep the project files together, including `vendor/` and `devices.js`. The same folder works on Windows and macOS.
 
 ## 1. Start WarScope
 
 1. Close any previous WarScope server windows.
-2. Run START.bat on Windows or `bash start.sh` on macOS/Linux.
+2. On Windows, double-click `START.bat`. On macOS or Linux, open Terminal in the WarScope folder and run `bash start.sh`. Each finds a Python 3.9 or newer (Windows: `py -3`, then `python`, then `python3`; macOS/Linux: `python3`, then `python`) and starts the server.
 3. Use the browser tab opened automatically by the server.
-4. Verify that the dashboard heading displays **v0.7.8**.
+4. Verify that the dashboard heading displays **v0.7.10**.
 
-Keep the server window open while using the dashboard. The server binds to 127.0.0.1:8765. If the browser does not open, copy the full dashboard URL printed in the server window.
+Keep the server window open while using the dashboard; close it (or press Ctrl+C) to stop WarScope. The server binds to 127.0.0.1:8765. If that port is taken or reserved, it uses 127.0.0.1:18765 instead, and says so. To choose a port yourself, set `WARSCOPE_PORT` (for example `set WARSCOPE_PORT=9000` in Command Prompt before `START.bat`, or `WARSCOPE_PORT=9000 bash start.sh`). Device mappings and profiles are stored per address, so they appear only on the port where they were saved. If the browser does not open, copy the full dashboard URL printed in the server window.
+
+On Linux, one-time credentials work without additional packages; persistent storage requires a compatible system keyring backend.
+
+### Try the new comparison offline
+
+1. Open **Import upload data / WiGLE** and choose [examples/device-comparison.json](examples/device-comparison.json). The eight synthetic uploads total **440** new Wi-Fi networks. You do not need a WiGLE account.
+2. Choose **Group by → Individual devices**. The two Shurikens have 150 and 90 discoveries, the two JHewitt units have 120 and 60, and two M5Atom uploads share one label with 20.
+3. In **Session Comparison**, set both ranges to December 10–11, 2026. Choose the Shuriken ending in `D22B37` for A and the one ending in `C90427` for B. Expect **150** versus **90**, a **40% decrease**.
+4. Switch to **Device type**. The two Shurikens now total 240 and the two JHewitt units total 180. The M5Atom group still totals 20.
 
 ## 2. Connect to WiGLE
 
@@ -51,18 +49,36 @@ Keep the server window open while using the dashboard. The server binds to 127.0
 
 Set the starting upload offset (0 = newest) and upload count (default 500; 0 = all available uploads). WarScope automatically retrieves successive WiGLE API pages, deduplicates transactions and detects repeated pages. Full-history retrieval may encounter API rate limits. No manual JSON import is necessary. **Forget credentials** removes saved credentials. **Load demo** and normalized CSV/JSON import are also available.
 
-## 3. Consolidate devices
+## 3. Identify and manage devices
 
-After syncing, click **Manage / consolidate devices** in the toolbar.
+Use **Group by** to change how the same uploads are counted. Switching views clears the device filters and keeps the dates. It does not change saved names or make another API request.
 
-1. Select one or more reported device names.
-2. Choose an **Existing destination** or enter a **New device name (optional)**. A new name overrides the destination selection.
-3. Click **Consolidate / rename selected devices**.
-4. To undo mappings, select the relevant reported names and click **Restore selected original names**.
+| View | How it groups uploads |
+|---|---|
+| **Devices & aliases** | Applies your saved names. A unit-specific alias takes priority over a previous model or filename mapping. Unmapped units use their individual codes. |
+| **Individual devices** | Shows separate units even after you consolidate them. Matching IDs share a label across uploads. |
+| **Device type** | Combines units under the brand and model reported by WiGLE. |
 
-For example, map Kismet Kismet to Raspberry Pi 4B. Multiple reported aliases can be grouped under one physical device when their identity is confirmed. Future uploads with the same reported name inherit the mapping. Existing filename mappings remain fallback mappings. Original transactions and IDs are unchanged.
+### Where the IDs come from
 
-Mappings are stored in the browser profile on the localhost origin. Identical reported names cannot distinguish separate physical devices.
+- **WiFi-Shuriken** uses the ID after the firmware version in `osRelease`, such as `0.2-2BTEST000001`. A trailing version and ID in parentheses on the model also works. A firmware upgrade alone does not change the unit. WarScope hashes the extracted hardware ID using SHA-256 and displays a shortened, uppercase hexadecimal digest rather than the original ID. Consequently, the displayed Shuriken code will not match the hardware ID shown in WiGLE. This is a persistent pseudonymous identifier, not a guarantee of anonymity.
+- **JHewitt rev3** uses the part between the date and `__wd3-` in a filename such as `2026-12-10_JWTEST000001__wd3-826.csv`. The date and sequence number can change.
+- **Missing IDs** leave uploads grouped by reported name, with the filename as a fallback. For instance, two M5Atom uploads with the same name and no ID cannot tell you how many physical units were used. Reused IDs will group together. WarScope cannot recover metadata WiGLE did not return.
+
+You can reimport a WarScope raw WiGLE JSON export locally. For normalized CSV or JSON, keep the usual `id,date,device,wifi,bluetooth,cellular` fields and include `osRelease` or `uploadName` to enable identification. A regular dashboard CSV contains the selected display labels. Keep the original WiGLE data to regroup later.
+
+### Rename or consolidate
+
+1. Choose **Manage / consolidate devices**. Use **Show device ID** to match a short code to your hardware.
+2. Check a single unit or a whole group. Choose an **Existing destination** or enter a **New device name**.
+3. Click **Consolidate / rename selected devices**. Switch to **Devices & aliases** to see the change.
+4. To undo an assignment, select the entry and click **Restore selected original names**. Any earlier model or filename mapping still applies until you remove that mapping too.
+
+For example, rename two Shurikens to `Driver side` and `Passenger side`, or group several Kismet names under `Raspberry Pi 4B`. Mappings persist in the current browser profile on the same localhost origin. Original transaction IDs and filenames stay intact.
+
+### Group uploads automatically
+
+In Manage devices, enter a substring, wildcard (`*-*-AtomWigler`), or JavaScript regex. Matching is case-insensitive and checks original reported names, types, filenames and unit display labels. Preview matches, select them in bulk, and consolidate manually, or choose a destination and save an automatic rule. Rules apply to future imports without rewriting original uploads. Manual aliases take precedence; conflicting rule targets leave the device unconsolidated. Disable, edit or delete rules to change their effect. Demo rules are temporary. Settings exports use version 2; version 1 backups can still be restored (with no rules).
 
 ## 4. Analyze a session
 
@@ -72,11 +88,13 @@ Date coverage is limited to the loaded transactions. Missing Bluetooth or cellul
 
 ## 5. Compare sessions
 
-In **Session Comparison**, enter the two date ranges to compare. Optionally supply miles and hours for each session to calculate normalized metrics. Both ranges use the main device filter. Overlapping ranges are flagged. Empty ranges and missing counts are unavailable.
+In **Session Comparison**, select a date range for each side. **Use dashboard filter** follows the device selected at the top. Choose a different device for A or B to override that filter. For a side-by-side equipment comparison, use identical dates and select two units or two models. A range overlap notice is expected in that case.
+
+Optionally enter miles and hours to see discoveries per mile and per hour. Empty ranges and missing counts are unavailable. The comparison CSV includes the grouping and the two effective device selections.
 
 ## 6. Record hardware and session notes
 
-Under **Hardware Profiles**, select a device and record platform, software, radios/chipset, antennas/bands and configuration notes. Click **Save profile**. Profiles describe current configurations rather than historical snapshots.
+Under **Hardware Profiles**, select a device and record platform, software, radios/chipset, antennas/bands and configuration notes. Click **Save profile**. Profiles stay attached to saved display names across views. They describe the current configuration.
 
 Under **Session Notes**, enter a report title and notes.
 
@@ -87,17 +105,19 @@ Under **Session Notes**, enter a report title and notes.
 3. Click **Export infographic (PNG)** in the main toolbar.
 4. Save the resulting PNG using your browser's download workflow.
 
-The infographic is rendered locally at 1,200 pixels wide with height adjusted to the content. It includes filtered discovery totals, mapped device contributions and daily discoveries. Demo exports are labeled. Credentials, raw uploads, session notes and comparison data are excluded. No external image service or additional Python dependencies are required. Browser image rendering still requires runtime verification.
+The infographic is rendered locally at 1,200 pixels wide with height adjusted to the content. It includes filtered discovery totals, device contributions in the selected view and daily discoveries. Demo exports are labeled. Credentials, raw uploads, session notes and comparison data are excluded. No external image service or additional Python dependencies are required. Browser image rendering still requires runtime verification.
 
 ## 8. Export and back up
 
-- **Export CSV**: dashboard data using mapped device names.
+- **Export CSV**: dashboard data with labels from the selected view.
 - **Export comparison CSV**: session comparison.
 - **Export report (text)**: text report.
 - **Print / PDF**: browser print dialog.
 - **Export settings**: device mappings and hardware profiles only.
 - **Restore settings**: replaces mappings and profiles from a backup.
 - **Export raw JSON (optional)**: WiGLE response for troubleshooting; may contain private account data.
+
+WarScope shows a short code in place of each recognized ID. Treat those codes as persistent labels. The raw JSON can contain full IDs, filenames and private account information. Before sharing a report or settings backup, check custom names, earlier filename mappings and notes for sensitive details.
 
 Back up settings before switching browser profiles or clearing site data. Credentials and transactions are not included in settings exports.
 
@@ -111,17 +131,16 @@ Always launch via START.bat or start.sh rather than an old bookmark or by openin
 
 Saved credentials use Python Keyring and the operating system credential store. Both API name and token are stored under service `WarScope.WiGLE`, account `credentials`. Existing DPAPI credentials must be re-entered; remove the legacy credential file manually after migration. Linux may require a configured and unlocked keyring. One-time credentials remain supported. WiGLE requests use HTTPS Basic authentication. The local server validates Host and POST Origin, disables automatic proxy discovery and supplies security headers. Inline scripts and styles are permitted by its CSP. Never commit credentials, settings containing private information, or raw account data.
 
-WiGLE remains the source of truth; no persistent transaction database is maintained. Field mapping uses discovered, btDiscovered, genDiscovered, transid, firstTime (lastupdt fallback), and brand/model (filename fallback). Date semantics, cellular interpretation and status values remain provisional; records are not filtered by status.
+WiGLE remains the source of truth; no persistent transaction database is maintained. Field mapping uses discovered, btDiscovered, genDiscovered, transid, firstTime (lastupdt fallback), and brand/model, fileName and osRelease for device identification. Date semantics, cellular interpretation and status values remain provisional; records are not filtered by status.
 
 The current interface still includes a legacy round-trip route/waypoints section; it is not GPS-derived routing and is slated for removal. Live discovery count reconciliation, native keyring and live pagination testing and comprehensive cross-browser testing remain outstanding.
 
 ## Revision history
 
-- v0.7.9 (development preview): individual device identification, model grouping, independent A/B device filters and offline WiGLE JSON import.
-
+- **v0.7.10** adds pattern matching, bulk selection, automatic consolidation rules and version 2 settings backups. Version 1 backups remain supported.
+- **v0.7.9** adds individual device identification, model grouping and independent comparison filters for [WarScope issue #1](https://github.com/INIT6Source/WarScope/issues/1).
 - v0.7.8: automatic WiGLE pagination, configurable offsets and upload counts, full-history retrieval and deduplication.
 - v0.7.7: cross-platform Keyring credential storage, dependency manifest and macOS/Linux launcher.
-
 - v0.7.6: local PNG infographic export for the filtered dashboard.
 - v0.7.5: cache-resistant startup, build fingerprint and server/interface version checks.
 - v0.7.4: visible version and startup improvements.

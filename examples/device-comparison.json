@@ -1,0 +1,13 @@
+{
+  "description": "Synthetic WiGLE transactions for comparing two Shurikens, two JHewitt units and two uploads without a device ID.",
+  "results": [
+    {"transid":"s1a","firstTime":"2026-12-10","brand":"CoD_Segfault","model":"WiFi-Shuriken","osRelease":"0.2-2BTEST000001","fileName":"Shuriken_20261210103000.csv","discovered":100},
+    {"transid":"s1b","firstTime":"2026-12-11","brand":"CoD_Segfault","model":"WiFi-Shuriken","osRelease":"0.3-2BTEST000001","fileName":"Shuriken_20261211110000.csv","discovered":50},
+    {"transid":"s2","firstTime":"2026-12-10","brand":"CoD_Segfault","model":"WiFi-Shuriken","osRelease":"0.2-96TEST000001","fileName":"Shuriken_20261210103200.csv","discovered":90},
+    {"transid":"j1a","firstTime":"2026-12-10","brand":"JHewitt","model":"rev3","osRelease":"wardriver.uk 1.3.0b2","fileName":"2026-12-10_JWTEST000001__wd3-826.csv","discovered":80},
+    {"transid":"j1b","firstTime":"2026-12-11","brand":"JHewitt","model":"rev3","osRelease":"wardriver.uk 1.3.0b2","fileName":"2026-12-11_JWTEST000001__wd3-827.csv","discovered":40},
+    {"transid":"j2","firstTime":"2026-12-10","brand":"JHewitt","model":"rev3","osRelease":"wardriver.uk 1.3.0b2","fileName":"2026-12-10_JWTEST000002__wd3-428.csv","discovered":60},
+    {"transid":"m1","firstTime":"2026-12-10","brand":"M5Stack","model":"M5Atom","fileName":"one.csv","discovered":12},
+    {"transid":"m2","firstTime":"2026-12-11","brand":"M5Stack","model":"M5Atom","fileName":"two.csv","discovered":8}
+  ]
+}
